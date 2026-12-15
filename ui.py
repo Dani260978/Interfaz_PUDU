@@ -661,9 +661,11 @@ class PuduGuiApp:
         """Update Block 3 last action status, forkHeight, and PUDU errors."""
         fork_state = state.get("forkState")
         if isinstance(fork_state, dict) and fork_state.get("forkHeight") is not None:
-            height = self._safe_float(fork_state.get("forkHeight"))
-            if height is not None:
-                self.fork_height_label.configure(text=f"{height:.0f} mm")
+            raw_height = self._safe_float(fork_state.get("forkHeight"))
+            if raw_height is not None:
+                # PUDU T300 reports forkHeight in tenths of a millimeter (e.g. 600 -> 60 mm)
+                height_mm = round(raw_height / 10.0)
+                self.fork_height_label.configure(text=f"{height_mm} mm")
 
         # Match tracked actionId across instantActionStates (and fallback actionStates)
         matched_action = self._find_tracked_action(state)
