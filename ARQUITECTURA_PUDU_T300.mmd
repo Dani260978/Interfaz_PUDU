@@ -1,0 +1,40 @@
+flowchart LR
+    subgraph GUI["Interfaz Tkinter (ui.py / main.py)"]
+        direction TB
+        B4["Bloque 4: Coordenadas\n(agvPosition.x, y, theta)"]
+        BTNS["Control Plataforma\n[DESCENSO (drop)] | [ELEVACIÓN (pick)]"]
+        B1["Bloque 1: Batería\n(batteryCharge, charging)"]
+        B2["Bloque 2: Modo Operativo\n(operatingMode)"]
+        B3["Bloque 3: Ejecución y Errores\n(actionStatus, forkHeight, errors)"]
+        Q["queue.SimpleQueue\n+ root.after(20, ...)"]
+    end
+
+    subgraph MQTT["Cliente MQTT Asíncrono (mqtt_client.py)"]
+        direction TB
+        LOOP["paho-mqtt\nloop_start()"]
+        BUILDER["Constructor VDA5050\n(headerId, ISO 8601 UTC, UUID)"]
+    end
+
+    subgraph BROKER["Broker MQTT (10.10.70.180:1883)"]
+        T_STATE["VDA/V2.0.0/T300/001/robot/state (QoS 0)"]
+        T_VIS["VDA/V2.0.0/T300/001/robot/visualization (QoS 0)"]
+        T_CONN["VDA/V2.0.0/T300/001/robot/connection (QoS 1)"]
+        T_ACT["VDA/V2.0.0/T300/001/robot/instantActions (QoS 0)"]
+    end
+
+    ROBOT["Robot PUDU T300 (001)"]
+
+    BTNS -->|pick / drop| BUILDER
+    BUILDER -->|JSON VDA5050| T_ACT
+    T_ACT --> ROBOT
+
+    ROBOT --> T_STATE
+    ROBOT --> T_VIS
+    ROBOT --> T_CONN
+
+    T_STATE --> LOOP
+    T_VIS --> LOOP
+    T_CONN --> LOOP
+
+    LOOP -->|thread-safe enqueue| Q
+    Q -->|Hilo principal Tkinter| GUI
